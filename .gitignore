@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.verdent/
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.p8
