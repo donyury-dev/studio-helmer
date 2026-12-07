@@ -1,0 +1,18 @@
+name: Restore Android test dependency
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix dependency
+        run: |
+          sed -i 's/androidx.espresso:espresso-core/androidx.test.espresso:espresso-core/' android/app/build.gradle
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add android/app/build.gradle
+          git commit -m 'Restore Android test dependency'
+          git push
