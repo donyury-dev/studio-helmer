@@ -38,15 +38,20 @@ jobs:
         run: npm ci && npm test && npm run build && npx cap sync android
       - name: Prepare signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PART_1: ${{ secrets.ANDROID_KEYSTORE_PART_1 }}
+          KEYSTORE_PART_2: ${{ secrets.ANDROID_KEYSTORE_PART_2 }}
+          KEYSTORE_PART_3: ${{ secrets.ANDROID_KEYSTORE_PART_3 }}
+          KEYSTORE_PART_4: ${{ secrets.ANDROID_KEYSTORE_PART_4 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
-          [[ -n "$KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo 'A chave de assinatura não está configurada.'; exit 1; }
+          set -euo pipefail
+          [[ -n "$KEYSTORE_PART_1" && -n "$KEYSTORE_PART_2" && -n "$KEYSTORE_PART_3" && -n "$KEYSTORE_PART_4" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo 'A chave de assinatura não está configurada.'; exit 1; }
           umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/studio-helmer-release.jks"
+          printf '%s%s%s%s' "$KEYSTORE_PART_1" "$KEYSTORE_PART_2" "$KEYSTORE_PART_3" "$KEYSTORE_PART_4" | base64 --decode > "$RUNNER_TEMP/studio-helmer-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/studio-helmer-release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
       - name: Build signed APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/studio-helmer-release.jks
