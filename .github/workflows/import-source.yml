@@ -1,0 +1,19 @@
+name: Importar código
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Importar e conferir código
+        run: |
+          curl --fail --location --silent --show-error --retry 3 -o "$RUNNER_TEMP/source.tar.gz" https://2af19965-4174-5-base.preview.verdent.ai/source.tar.gz
+          echo '8f721942c9b812cef10f1b1712fee3018405fea85a669c17109c3bd2de618905  ' "$RUNNER_TEMP/source.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/source.tar.gz"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Adicionar aplicativo Studio Helmer'
+          git push
