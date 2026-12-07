@@ -1,0 +1,42 @@
+name: Prepare Android signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Generate and encrypt signing key
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && "$ANDROID_KEYSTORE_PASSWORD" == "$ANDROID_KEY_PASSWORD" ]]
+          umask 077
+          keytool -genkeypair -keystore "$RUNNER_TEMP/signing.p12" -storetype PKCS12 -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" -keyalg EC -groupname secp256r1 -validity 10000 -dname 'CN=Studio Helmer, O=Studio Helmer, C=BR' >/dev/null 2>&1
+          python3 -m pip install --quiet pynacl
+          python3 - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+          from nacl.public import PublicKey, SealedBox
+
+          public_key = PublicKey(base64.b64decode('aIPIG9cZoji4fHsF0ygJUV1Rae++gkgGkbjIh1ofQyg='))
+          data = base64.b64encode((Path(os.environ['RUNNER_TEMP']) / 'signing.p12').read_bytes())
+          parts = [data[index:index + 409] for index in range(0, len(data), 409)]
+          for index, part in enumerate(parts, 1):
+              sealed = base64.b64encode(SealedBox(public_key).encrypt(part)).decode()
+              print(f'ENCRYPTED_PART_{index}={sealed}')
+          print(f'PART_COUNT={len(parts)}')
+          PY
