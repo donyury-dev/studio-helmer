@@ -1,0 +1,24 @@
+name: Import update fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify and import update
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 2ba8b9d51c70b1c70d2f8a15b41744d3ca55b487
+          curl --fail --silent --show-error --location https://2af19965-4188-5-base.preview.verdent.ai/update.tar.gz --output "$RUNNER_TEMP/update.tar.gz"
+          echo 'efbf9e76fbc69047f37b7ac3531b4a7eb066ff8678c03eb18bb19f0700cb1833  '"$RUNNER_TEMP/update.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/update.tar.gz"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/main.tsx src/updates.ts tests/updates.test.ts android/app/src/main/AndroidManifest.xml android/app/src/main/java/br/com/studiohelmer/agenda/MainActivity.java android/app/src/main/java/br/com/studiohelmer/agenda/AndroidUpdatePlugin.java
+          git commit -m 'Fix Android update detection and download'
+          git push origin HEAD:main
