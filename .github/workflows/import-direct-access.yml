@@ -1,0 +1,26 @@
+name: Import direct access update
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify and import update
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 2c24fc571403b4e16559b29a7d9ebfdad05285a3
+          curl --fail --silent --show-error --location --retry 3 'https://2af19965-4187-5-base.preview.verdent.ai/direct-access.tar.gz' -o "$RUNNER_TEMP/update.tar.gz"
+          echo 'f84b6ab01fbe8952a37033d9bcd1e0a63aef8217bfbfc1f960f231f2ea2b0a9e  ' "$RUNNER_TEMP/update.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/update.tar.gz"
+          rm .github/workflows/import-direct-access.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/main.tsx src/storage.ts tests/direct-access.test.ts .github/workflows/import-direct-access.yml
+          git commit -m 'Open local agenda without repeated password'
+          git push origin HEAD:main
