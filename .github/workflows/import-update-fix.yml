@@ -13,7 +13,7 @@ jobs:
       - name: Verify and import update
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 2ba8b9d51c70b1c70d2f8a15b41744d3ca55b487
+          test "$(git rev-parse HEAD^)" = 717304bf539f41b00500f03afd8567d397451ba4
           curl --fail --silent --show-error --location https://2af19965-4188-5-base.preview.verdent.ai/update.tar.gz --output "$RUNNER_TEMP/update.tar.gz"
           echo 'efbf9e76fbc69047f37b7ac3531b4a7eb066ff8678c03eb18bb19f0700cb1833  '"$RUNNER_TEMP/update.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/update.tar.gz"
